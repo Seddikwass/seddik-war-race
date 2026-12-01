@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "characters": {
+    "coach": {
+      "file": "characters/Ch06_nonPBR.fbx",
+      "scale": 0.01,
+      "autoPlay": false,
+      "animations": {
+        "stand_up": "animations/Zombie Stand Up.fbx",
+        "reaction": "animations/Reaction.fbx",
+        "martelo_2": "animations/Martelo 2.fbx",
+        "chapa_giratoria": "animations/Chapa-Giratoria.fbx",
+        "boxing": "animations/Boxing.fbx",
+        "body_block": "animations/Body Block.fbx"
+      }
+    }
+  }
+}
