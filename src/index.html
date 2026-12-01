@@ -327,6 +327,8 @@ body.touch #touch.on{display:flex}
 <div id="err"><div><h2>Impossible de lancer la 3D</h2><p>Ce navigateur n’a pas pu démarrer WebGL ou charger le moteur Three.js. Essaie avec Chrome à jour, et vérifie la connexion.</p></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/FBXLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script>
 {
 'use strict';
@@ -1203,6 +1205,7 @@ function giveFlag(h){const f=new T.Group();const st=new T.Mesh(new T.CylinderGeo
 /* ---------- Modèles Mixamo (optionnels) : models/manifest.json ---------- */
 const MIXERS=[],ROLES={};
 function placeModel(role,host){const m=ROLES[role];if(!m||!host)return;host.g.visible=false;m.obj.visible=true;host.g.parent&&host.g.parent.add(m.obj);m.obj.position.copy(host.g.position);m.obj.rotation.copy(host.g.rotation)}
+function playMixamoAction(role,name,fade=.18){const r=ROLES[role];if(!r||!r.actions||!r.actions[name])return false;const next=r.actions[name];if(r.active&&r.active!==next){r.active.fadeOut(fade)}next.reset().fadeIn(fade).play();r.active=next;return true}
 async function loadModels(){let man;try{const r=await fetch('models/manifest.json',{cache:'no-cache'});if(!r.ok)return;man=await r.json()}catch(e){return}
   for(const [role,d] of Object.entries(man.characters||{})){try{
     const ext=(d.file||'').split('.').pop().toLowerCase();let obj,clips;
@@ -1210,7 +1213,9 @@ async function loadModels(){let man;try{const r=await fetch('models/manifest.jso
     else if((ext==='glb'||ext==='gltf')&&T.GLTFLoader){const gl=await new T.GLTFLoader().loadAsync('models/'+d.file);obj=gl.scene;clips=gl.animations}
     else continue;
     const sc=d.scale||(ext==='fbx'?.01:1);obj.scale.setScalar(sc);obj.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;if(m.material&&m.material.map)m.material.map.encoding=T.sRGBEncoding}});
-    const mixer=new T.AnimationMixer(obj);if(clips&&clips.length)mixer.clipAction(clips[0]).play();MIXERS.push(mixer);ROLES[role]={obj,mixer};
+    const mixer=new T.AnimationMixer(obj),actions={};if(clips&&clips.length){actions[d.defaultAnimation||'idle']=mixer.clipAction(clips[0]);if(d.autoPlay!==false)actions[d.defaultAnimation||'idle'].play()}
+    for(const [name,file] of Object.entries(d.animations||{})){try{const af=(file||'').split('.').pop().toLowerCase();let ac;if(af==='fbx'&&T.FBXLoader){const fbx=await new T.FBXLoader().loadAsync('models/'+file);ac=fbx.animations&&fbx.animations[0]}else if((af==='glb'||af==='gltf')&&T.GLTFLoader){const gl=await new T.GLTFLoader().loadAsync('models/'+file);ac=gl.animations&&gl.animations[0]}if(ac)actions[name]=mixer.clipAction(ac)}catch(e){console.warn('Animation Mixamo non chargée',name,e)}}
+    MIXERS.push(mixer);ROLES[role]={obj,mixer,actions,active:null};
     placeModel(role,role==='maya'?SHOWPPL.maya:role==='coach'?SHOWPPL.coach:role==='marshal'?MARSHAL:null)}catch(e){console.warn('Modèle non chargé',role,e)}}}
 
 
@@ -1465,7 +1470,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
   else{showroomUpdate(dt);R.render(show,showCam)}
   }catch(err){console.error(err)}}
 applySettings();goMenu();requestAnimationFrame(frame);loadModels();loadAssets();
-window.__swr={get race(){return race},startRace,useWeapon,showResults,xpEv,MISSIONS,FINAL,keys,step,visuals,get save(){return save}};
+window.__swr={get race(){return race},startRace,useWeapon,showResults,xpEv,MISSIONS,FINAL,keys,step,visuals,playMixamoAction,get save(){return save}};
 }
 </script>
 </body>
